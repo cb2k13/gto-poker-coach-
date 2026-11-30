@@ -142,7 +142,7 @@ button.ts:hover{transform:translate(-50%,-50%) scale(1.1);border-color:var(--acc
 .burger[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
 .burger[aria-expanded="true"] span:nth-child(2){opacity:0}
 .burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
-.mpanel{max-height:calc(100vh - 68px);max-height:calc(100dvh - 68px);overflow-y:auto;border-top:1px solid var(--line);padding:4px 16px 18px;animation:drop .18s ease}
+.mpanel{display:none;max-height:calc(100vh - 68px);max-height:calc(100dvh - 68px);overflow-y:auto;border-top:1px solid var(--line);padding:4px 16px 18px;animation:drop .18s ease}
 .mh{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--mute);margin:14px 2px 6px}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .mi{min-height:46px;font:inherit;font-weight:600;text-align:left;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
@@ -150,7 +150,9 @@ button.ts:hover{transform:translate(-50%,-50%) scale(1.1);border-color:var(--acc
 .pt{font-size:1.45rem;font-weight:800;letter-spacing:-.01em;margin:4px 0 14px}
 @keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media (min-width:860px){
-.burger,.mpanel{display:none}
+.burger,.mpanel,.mpanel.open{display:none}
+.drop{display:none}
+.drop.open{display:block}
 .navbrand{margin-right:24px}
 .navlinks{display:flex;align-items:center;gap:4px;margin-left:auto}
 .ngw{position:relative}
@@ -166,3 +168,22 @@ button.ts:hover{transform:translate(-50%,-50%) scale(1.1);border-color:var(--acc
 }
 @media (max-width:359px){.navbrand span{font-size:.95rem}.mgrid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.mpanel,.drop{animation:none}.burger span,.car{transition:none}}
+
+/* Links styled as nav buttons, page intro */
+a.navbrand,a.ng,a.ni,a.mi{text-decoration:none}
+a.mi{display:flex;align-items:center}
+.intro{color:var(--mute);margin:-6px 0 14px;max-width:62ch;font-size:.95rem}
+.mpanel.open{display:block}
+
+/* Share and replay */
+.sharebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.sharebar .btn{flex:0 1 auto}
+.sharemsg{color:var(--mute);font-size:.85rem}
+.sharebar+input{margin-top:10px}
+.step{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:14px 0}
+.step p{margin:3px 0}
+.good{color:var(--ok);font-weight:600}
+.badt{color:var(--bad);font-weight:600}
+
+.spotbtns{flex-wrap:wrap}
+

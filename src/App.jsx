@@ -130,7 +130,7 @@ function Tree({init,onSave}){
 function SaveBar({onSave}){
  const [n,setN]=useState(''),[ok,setOk]=useState(false);
  return h('div',{className:'savebar'},
-  h('input',{type:'text',placeholder:'Add a note (optional)','aria-label':'Note',value:n,onChange:e=>setN(e.target.value)}),
+  h('input',{type:'text',maxLength:200,placeholder:'Add a note (optional)','aria-label':'Note',value:n,onChange:e=>setN(e.target.value)}),
   h('button',{className:'btn',onClick:()=>{onSave(n);setN('');setOk(true);setTimeout(()=>setOk(false),1500);}},ok?'Saved \u2713':'Save spot'));
 }
 
@@ -167,7 +167,7 @@ function Saved({saved,setSaved,open}){
  if(!saved.length)return h('div',{className:'panel'},h('p',{className:'note',style:{margin:0}},'No saved spots yet. Tap Save spot on the Open ranges, 3-bet / 4-bet or Postflop tab, then edit your notes here. Spots are stored in this browser only, so there is no login.'));
  return h('div',null,saved.map(s=>h('div',{key:s.id,className:'panel spot'},
   h('div',{className:'spothead'},h('b',null,s.title),h('span',{className:'tag'},TAGS[s.type])),
-  h('textarea',{value:s.note,placeholder:'Notes',rows:2,'aria-label':'Notes for '+s.title,onChange:e=>upd(s.id,e.target.value)}),
+  h('textarea',{value:s.note,maxLength:1000,placeholder:'Notes',rows:2,'aria-label':'Notes for '+s.title,onChange:e=>upd(s.id,e.target.value)}),
   h('div',{className:'spotbtns'},h('button',{className:'btn',onClick:()=>open(s)},'Open'),h('button',{className:'btn ghost',onClick:()=>del(s.id)},'Delete')))),
   h('p',{className:'note'},'Saved in this browser only. Clearing site data removes them.'));
 }
@@ -255,7 +255,7 @@ function Glossary(){
  const [q,setQ]=useState(''),l=q.trim().toLowerCase();
  const list=GLOSS.filter(([t,d])=>!l||t.toLowerCase().includes(l)||d.toLowerCase().includes(l));
  return h('div',{className:'panel gl'},
-  h('input',{type:'text',placeholder:'Search terms','aria-label':'Search glossary',value:q,onChange:e=>setQ(e.target.value)}),
+  h('input',{type:'text',maxLength:100,placeholder:'Search terms','aria-label':'Search glossary',value:q,onChange:e=>setQ(e.target.value)}),
   h('div',{className:'lbl',style:{margin:'8px 0'}},list.length+' of '+GLOSS.length+' terms'),
   list.length?list.map(([t,d])=>h('div',{key:t,className:'term'},h('b',null,t),h('p',null,d))):h('p',{className:'note'},'No terms match your search.'));
 }
@@ -405,40 +405,60 @@ function respOpen(cfg,hero,s){
  const b=BBR[cfg.st],x=wpick(ALL,cm);
  return {hand:x,act:b.b3.has(x)?'3bet':b.def.has(x)?'call':'fold'};
 }
+const FL='The flop comes next (postflop is not simulated yet).';
+const LN={
+ fold:()=>'You fold.',
+ blinds:()=>'Everyone folds. You win the blinds.',
+ youCall:()=>'You call. '+FL,
+ call:s=>s+' calls. '+FL,
+ callAI:s=>s+' calls your all-in.',
+ threeBet:(s,t)=>s+' 3-bets to '+SZ3[ck(t,s)]+'.',
+ endShove:s=>s+' shoves all-in. The charts for facing it exist at 100bb only, so the hand ends here.',
+ end3:s=>s+' 3-bets. The charts for facing it exist at 100bb only, so the hand ends here.',
+ foldPot:s=>s+' folds. You win the pot.',
+ shoveCall:s=>s+' shoves over your 3-bet and you call.',
+ shoveFold:s=>s+' shoves over your 3-bet and you fold.',
+ fourBet:s=>s+' 4-bets to 22.',
+ callsThree:s=>s+' calls your 3-bet. '+FL,
+ callsFour:s=>s+' calls your 4-bet. '+FL,
+ fiveCall:s=>s+' 5-bets all-in and you call.',
+ fiveFold:s=>s+' 5-bets all-in and you fold.'
+};
+const okLines=t=>new Set(seatsOf(t).flatMap(s=>Object.values(LN).map(f=>f(s,t))));
 function resolve(n,a,cfg,cards){
- const S=seatsOf(cfg.tbl),hi=S.indexOf(n.hero),fl='The flop comes next (postflop is not simulated yet).';
- const end=t=>({lines:[t],next:null}),sd=(oh,seat,t)=>({lines:[t],next:null,sd:runout(cards,oh,seat)});
- if(a==='fold')return end('You fold.');
+ const S=seatsOf(cfg.tbl),hi=S.indexOf(n.hero),t=cfg.tbl;
+ const end=x=>({lines:[x],next:null}),sd=(oh,seat,x)=>({lines:[x],next:null,sd:runout(cards,oh,seat)});
+ if(a==='fold')return end(LN.fold());
  if(n.kind==='open'){
   for(const s of S.slice(hi+1)){
    const r=respOpen(cfg,n.hero,s);if(r.act==='fold')continue;
-   if(r.act==='call')return cfg.st===15?sd(r.hand,s,s+' calls your all-in.'):end(s+' calls. '+fl);
-   if(cfg.st!==100)return end(s+(cfg.st<=50?' shoves all-in. ':' 3-bets. ')+'The charts for facing it exist at 100bb only, so the hand ends here.');
-   const m=solve(ck(cfg.tbl,n.hero),ck(cfg.tbl,s),1).m;
-   return {lines:[s+' 3-bets to '+SZ3[ck(cfg.tbl,s)]+'.'],next:{kind:'vs3',hero:n.hero,def:s,hand:n.hand,oppHand:r.hand,gto:{a:'allin',r:'raise',c:'call'}[m[n.hand]]||'fold'}};
+   if(r.act==='call')return cfg.st===15?sd(r.hand,s,LN.callAI(s)):end(LN.call(s));
+   if(cfg.st!==100)return end(cfg.st<=50?LN.endShove(s):LN.end3(s));
+   const m=solve(ck(t,n.hero),ck(t,s),1).m;
+   return {lines:[LN.threeBet(s,t)],next:{kind:'vs3',hero:n.hero,def:s,hand:n.hand,oppHand:r.hand,gto:{a:'allin',r:'raise',c:'call'}[m[n.hand]]||'fold'}};
   }
-  return end('Everyone folds. You win the blinds.');
+  return end(LN.blinds());
  }
  if(n.kind==='vsopen'){
-  if(a==='call')return end('You call. '+fl);
-  const ok=ck(cfg.tbl,n.opener),hk=ck(cfg.tbl,n.hero),oh=wpick([...RANGES[100][ok]],cm);
-  if(a==='allin')return callsShove(oh)?sd(oh,n.opener,n.opener+' calls your all-in.'):end(n.opener+' folds. You win the pot.');
+  if(a==='call')return end(LN.youCall());
+  const ok=ck(t,n.opener),hk=ck(t,n.hero),oh=wpick([...RANGES[100][ok]],cm);
+  if(a==='allin')return callsShove(oh)?sd(oh,n.opener,LN.callAI(n.opener)):end(LN.foldPot(n.opener));
   const oc=solve(ok,hk,1).m[oh];
-  if(oc==='a')return callsShove(n.hand)?sd(oh,n.opener,n.opener+' shoves over your 3-bet and you call.'):end(n.opener+' shoves over your 3-bet and you fold.');
-  if(oc==='r')return {lines:[n.opener+' 4-bets to 22.'],next:{kind:'vs4',hero:n.hero,opener:n.opener,hand:n.hand,oppHand:oh,gto:{a:'allin',c:'call'}[solve(ok,hk,2).m[n.hand]]||'fold'}};
-  if(oc==='c')return end(n.opener+' calls your 3-bet. '+fl);
-  return end(n.opener+' folds. You win the pot.');
+  if(oc==='a')return callsShove(n.hand)?sd(oh,n.opener,LN.shoveCall(n.opener)):end(LN.shoveFold(n.opener));
+  if(oc==='r')return {lines:[LN.fourBet(n.opener)],next:{kind:'vs4',hero:n.hero,opener:n.opener,hand:n.hand,oppHand:oh,gto:{a:'allin',c:'call'}[solve(ok,hk,2).m[n.hand]]||'fold'}};
+  if(oc==='c')return end(LN.callsThree(n.opener));
+  return end(LN.foldPot(n.opener));
  }
  if(n.kind==='vs3'){
-  if(a==='call')return end('You call. '+fl);
-  if(a==='allin')return callsShove(n.oppHand)?sd(n.oppHand,n.def,n.def+' calls your all-in.'):end(n.def+' folds. You win the pot.');
-  const oc=solve(ck(cfg.tbl,n.hero),ck(cfg.tbl,n.def),2).m[n.oppHand];
-  if(oc==='a')return callsShove(n.hand)?sd(n.oppHand,n.def,n.def+' 5-bets all-in and you call.'):end(n.def+' 5-bets all-in and you fold.');
-  if(oc==='c')return end(n.def+' calls your 4-bet. '+fl);
-  return end(n.def+' folds. You win the pot.');
+  if(a==='call')return end(LN.youCall());
+  if(a==='allin')return callsShove(n.oppHand)?sd(n.oppHand,n.def,LN.callAI(n.def)):end(LN.foldPot(n.def));
+  const oc=solve(ck(t,n.hero),ck(t,n.def),2).m[n.oppHand];
+  if(oc==='a')return callsShove(n.hand)?sd(n.oppHand,n.def,LN.fiveCall(n.def)):end(LN.fiveFold(n.def));
+  if(oc==='c')return end(LN.callsFour(n.def));
+  return end(LN.foldPot(n.def));
  }
- if(a==='call')return end('You call. '+fl);
- return callsShove(n.oppHand)?sd(n.oppHand,n.opener,n.opener+' calls your all-in.'):end(n.opener+' folds. You win the pot.');
+ if(a==='call')return end(LN.youCall());
+ return callsShove(n.oppHand)?sd(n.oppHand,n.opener,LN.callAI(n.opener)):end(LN.foldPot(n.opener));
 }
 
 function Felt({seats,hero,sel,acts,board,onSeat}){
@@ -451,18 +471,107 @@ function Felt({seats,hero,sel,acts,board,onSeat}){
 }
 
 const ACT={fold:'folds',call:'calls',raise:'raises',allin:'goes all-in'};
-function Trainer(){
- const [ph,setPh]=useState('setup'),[cfg,setCfg]=useState({mode:'Cash',tbl:'6-max',st:100,kinds:[],seats:[],n:10,fb:'each'});
+const DEF={mode:'Cash',tbl:'6-max',st:100,kinds:[],seats:[],n:10,fb:'each'};
+
+/* Shared-hand links: the hand is encoded in the URL and fully validated when read. */
+const b64e=s=>{let t='';new TextEncoder().encode(s).forEach(x=>{t+=String.fromCharCode(x);});return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0)));
+const enc=o=>b64e(JSON.stringify(o));
+function typeOf(cs){const [a,b]=cs;if(a[0]===b[0])return a[0]+b[0];const hi=RI[a[0]]<RI[b[0]];return (hi?a[0]+b[0]:b[0]+a[0])+(a[1]===b[1]?'s':'o');}
+function gtoFor(n,cfg){
+ const t=cfg.tbl,hk=ck(t,n.hero),x=n.hand;
+ if(n.kind==='open')return openSet(cfg,n.hero).has(x)?'raise':'fold';
+ if(n.kind==='vsopen')return {r:'raise',c:'call'}[solve(ck(t,n.opener),hk,0).m[x]]||'fold';
+ if(n.kind==='vs3')return {a:'allin',r:'raise',c:'call'}[solve(hk,ck(t,n.def),1).m[x]]||'fold';
+ return {a:'allin',c:'call'}[solve(ck(t,n.opener),hk,2).m[x]]||'fold';
+}
+function readHand(raw){
+ try{
+  if(typeof raw!=='string'||raw.length>3000||!/^[A-Za-z0-9_-]+$/.test(raw))return null;
+  const r=JSON.parse(b64d(raw));
+  if(!r||r.v!==1||!r.c||!Array.isArray(r.k)||!Array.isArray(r.p))return null;
+  const cfg={tbl:r.c.t,st:r.c.s,mode:r.c.m};
+  if(!['6-max','9-max'].includes(cfg.tbl)||!STACKS.includes(cfg.st)||!['Cash','Tournament'].includes(cfg.mode))return null;
+  const S=seatsOf(cfg.tbl),good=okLines(cfg.tbl),card=k=>typeof k==='string'&&DECK.includes(k),cards=r.k;
+  if(cards.length!==2||!cards.every(card)||cards[0]===cards[1]||r.p.length<1||r.p.length>4)return null;
+  const hand=typeOf(cards),steps=[];
+  for(let i=0;i<r.p.length;i++){
+   const s=r.p[i];if(!s||typeof s!=='object')return null;
+   const n={kind:s.k,hero:s.h,hand:s.x};
+   if(!['open','vsopen','vs3','vs4'].includes(n.kind)||(n.kind!=='open'&&cfg.st!==100)||(i>0&&n.kind!=='vs3'&&n.kind!=='vs4'))return null;
+   if(!S.includes(n.hero)||n.hand!==hand||(steps.length&&n.hero!==steps[0].node.hero))return null;
+   const hi=S.indexOf(n.hero);
+   if(n.kind==='open'&&n.hero==='BB')return null;
+   if(n.kind==='vsopen'||n.kind==='vs4'){const oi=S.indexOf(s.o);if(oi<0||oi>=hi)return null;n.opener=s.o;}
+   if(n.kind==='vs3'){const di=S.indexOf(s.d);if(di<=hi)return null;n.def=s.d;}
+   if(n.kind==='vs3'||n.kind==='vs4'){if(!ALL.includes(s.y))return null;n.oppHand=s.y;}
+   if(!optsOf(n,cfg).some(o=>o[0]===s.a))return null;
+   if(!Array.isArray(s.l)||!s.l.length||s.l.length>2||!s.l.every(x=>good.has(x)))return null;
+   steps.push({node:n,pick:s.a,lines:s.l});
+  }
+  let sd=null;
+  if(r.z){const z=r.z,all=Array.isArray(z.b)&&Array.isArray(z.o)?z.b.concat(z.o,cards):[];
+   if(z.b.length!==5||z.o.length!==2||!all.every(card)||new Set(all).size!==9||!S.includes(z.s)||!['win','lose','tie'].includes(z.r)||!Number.isFinite(z.e)||z.e<0||z.e>100)return null;
+   sd={b:z.b,o:z.o,s:z.s,r:z.r,e:Math.round(z.e)};}
+  return {cfg,cards,steps,sd,raw};
+ }catch(e){return null;}
+}
+function handText(rec,url){
+ const {cfg,cards,steps,sd}=rec,L=['GTO Poker Coach hand ('+cfg.tbl+', '+cfg.st+'bb, '+cfg.mode+')','Hero ('+steps[0].node.hero+'): '+cards.map(fmt).join(' ')];
+ steps.forEach((s,i)=>{const o=optsOf(s.node,cfg),lab=k=>(o.find(x=>x[0]===k)||[0,k])[1];
+  L.push(i===0?storyOf(s.node,cfg):'Your move.');L.push('Hero: '+lab(s.pick)+' (chart: '+lab(gtoFor(s.node,cfg))+')');L.push(s.lines.join(' '));});
+ if(sd)L.push('Board: '+sd.b.map(fmt).join(' ')+'. '+sd.s+' shows '+sd.o.map(fmt).join(' ')+'. Hero '+(sd.r==='win'?'wins':sd.r==='lose'?'loses':'splits')+'.');
+ L.push(url);return L.join('\n');
+}
+function ShareBar({raw}){
+ const [msg,setMsg]=useState(''),[box,setBox]=useState(false),rec=useMemo(()=>readHand(raw),[raw]);
+ if(!rec)return null;
+ const url=location.origin+PATH.train+'?hand='+raw;
+ const flash=t=>{setMsg(t);setTimeout(()=>setMsg(''),2500);};
+ const copy=async(t,okm)=>{try{await navigator.clipboard.writeText(t);flash(okm);}catch(e){setBox(true);flash('Copy it from the box below.');}};
+ const share=async()=>{if(navigator.share){try{await navigator.share({title:'A hand from GTO Poker Coach',text:'Take a look at this poker hand',url});return;}catch(e){if(e&&e.name==='AbortError')return;}}copy(url,'Link copied');};
+ return h('div',null,
+  h('div',{className:'sharebar'},
+   h('button',{className:'btn',onClick:share},'Share hand'),
+   h('button',{className:'btn ghost',onClick:()=>copy(url,'Link copied')},'Copy link'),
+   h('button',{className:'btn ghost',onClick:()=>copy(handText(rec,url),'Hand text copied')},'Copy as text'),
+   h('span',{className:'sharemsg',role:'status'},msg)),
+  box?h('input',{type:'text',readOnly:true,value:url,'aria-label':'Shareable link',onFocus:e=>e.target.select()}):null);
+}
+function Replay({rec,onPlay,onNew}){
+ const {cfg,cards,steps,sd}=rec,S=seatsOf(cfg.tbl),last=steps[steps.length-1].node;
+ return h('div',{className:'panel'},
+  h('div',{className:'score'},h('span',null,'Shared hand'),h('span',null,cfg.tbl+' \u00b7 '+cfg.st+'bb \u00b7 '+cfg.mode)),
+  h(Felt,{seats:S,hero:last.hero,acts:actsOf(last,cfg),board:sd?sd.b:null}),
+  h('div',{className:'boards',style:{justifyContent:'center'}},h('div',{className:'board'},cards.map(k=>h('span',{key:k,className:'pc'+(/[hd]/.test(k[1])?' r':'')},fmt(k))))),
+  steps.map((s,i)=>{const o=optsOf(s.node,cfg),lab=k=>(o.find(x=>x[0]===k)||[0,k])[1],g=gtoFor(s.node,cfg),ok=s.pick===g;
+   return h('div',{key:i,className:'step'},
+    h('p',null,i===0?storyOf(s.node,cfg):'Your move.'),
+    h('p',null,h('strong',null,'Played: '+lab(s.pick)),' ',h('span',{className:ok?'good':'badt'},ok?'\u2713 matches the chart':'\u2717 chart: '+lab(g))),
+    h('p',{className:'lbl'},s.lines.join(' ')));}),
+  sd?h('p',{className:'note'},'Opponent ('+sd.s+') shows '+sd.o.map(fmt).join(' ')+'. '+(sd.r==='win'?'Hero wins':sd.r==='lose'?'Hero loses':'The pot is split')+'. Hero equity before the board was about '+sd.e+'%.'):null,
+  h('div',{className:'spotbtns'},h('button',{className:'btn',onClick:onPlay},'Play this spot yourself'),h('button',{className:'btn ghost',onClick:onNew},'Train your own hands')),
+  h(ShareBar,{raw:rec.raw}),
+  h('p',{className:'note'},'This is a replay from a shared link. Opponents follow this site\u2019s approximate charts, and the chart answers shown here are worked out on this page, not read from the link.'));
+}
+
+function Trainer({shared,onClear}){
+ const bad=shared==='bad',rep0=shared&&!bad?shared:null;
+ const [ph,setPh]=useState(rep0?'replay':'setup'),[cfg,setCfg]=useState(DEF),[notice,setNotice]=useState(bad);
  const [log,setLog]=useState([]),[idx,setIdx]=useState(1),[hd,setHd]=useState(null);
- const S=seatsOf(cfg.tbl),up=(k,v)=>setCfg({...cfg,[k]:v,...(k==='tbl'?{seats:[]}:{})});
- const mk=()=>{const node=makeNode(cfg);return {node,last:node,cards:dealC(node.hand,[]),lines:[],fbk:null,sd:null};};
- const begin=()=>{setLog([]);setIdx(1);setHd(mk());setPh('play');};
- const decide=a=>{const n=hd.node,ok=a===n.gto,r=resolve(n,a,cfg,hd.cards);
+ const S=seatsOf(cfg.tbl),up=(k,v)=>setCfg({...cfg,[k]:v,...(k==='tbl'?{seats:[]}:{})}),clear=()=>{if(onClear)onClear();};
+ const mk=()=>{const node=makeNode(cfg);return {node,last:node,cards:dealC(node.hand,[]),lines:[],fbk:null,sd:null,rec:[]};};
+ const begin=()=>{setLog([]);setIdx(1);setHd(mk());setPh('play');setNotice(false);};
+ const playSpot=()=>{const c={...DEF,...rep0.cfg,n:1},s0=rep0.steps[0].node,node={...s0,gto:gtoFor(s0,c)};clear();setCfg(c);setLog([]);setIdx(1);setHd({node,last:node,cards:rep0.cards,lines:[],fbk:null,sd:null,rec:[]});setPh('play');};
+ const decide=a=>{const n=hd.node,ok=a===n.gto,r=resolve(n,a,cfg,hd.cards),step={k:n.kind,h:n.hero,x:n.hand,a,l:r.lines};
+  if(n.opener)step.o=n.opener;if(n.def)step.d=n.def;if(n.oppHand)step.y=n.oppHand;
   setLog(log.concat([{kind:n.kind,hero:n.hero,hand:n.hand,pick:a,gto:n.gto,ok}]));
-  setHd({...hd,node:r.next,last:r.next||n,lines:r.lines,fbk:{ok,gto:n.gto,hand:n.hand},sd:r.sd||null});};
+  setHd({...hd,node:r.next,last:r.next||n,lines:r.lines,fbk:{ok,gto:n.gto,hand:n.hand},sd:r.sd||null,rec:hd.rec.concat([step])});};
  const next=()=>{if(idx>=cfg.n)setPh('done');else{setIdx(idx+1);setHd(mk());}};
  const chips=(a,on,fn,dis)=>h('div',{className:'pos'},a.map(([k,l])=>h('button',{key:k,className:'chipb','aria-pressed':on(k),disabled:!!(dis&&dis(k)),onClick:()=>fn(k)},l)));
+ if(ph==='replay'&&rep0)return h(Replay,{rec:rep0,onPlay:playSpot,onNew:()=>{clear();setPh('setup');}});
  if(ph==='setup')return h('div',{className:'panel'},
+  notice?h('div',{className:'fb bad',role:'alert',style:{marginBottom:12}},'That shared hand link is not valid, or it was made with a different version. You can start a new session below.'):null,
   h(Felt,{seats:S,sel:cfg.seats,onSeat:s=>up('seats',cfg.seats.includes(s)?cfg.seats.filter(x=>x!==s):cfg.seats.concat(s))}),
   h('p',{className:'note',style:{textAlign:'center',marginTop:0}},'Tap seats to choose where you sit. None selected means any seat.'),
   h('div',{className:'lbl'},'Game'),chips([['Cash','Cash'],['Tournament','Tournament']],k=>k===cfg.mode,k=>up('mode',k)),
@@ -472,7 +581,7 @@ function Trainer(){
   h('div',{className:'lbl'},'Hands per session'),chips([10,25,50].map(n=>[n,String(n)]),k=>k===cfg.n,k=>up('n',k)),
   h('div',{className:'lbl'},'Feedback'),chips([['each','After each hand'],['end','At the end']],k=>k===cfg.fb,k=>up('fb',k)),
   h('button',{className:'btn big',onClick:begin},'Start training'),
-  h('p',{className:'note'},'You play preflop against opponents that follow this app\u2019s chart approximations, not solver output. Spots facing a raise use the 100bb charts, so other stacks practice opening only. Follow-up reactions to all-ins are simple assumptions and are not scored. Postflop is not simulated yet.'));
+  h('p',{className:'note'},'You play preflop against opponents that follow this app\u2019s chart approximations, not solver output. Spots facing a raise use the 100bb charts, so other stacks practice opening only. Follow-up reactions to all-ins are simple assumptions and are not scored. Postflop is not simulated yet. When a hand ends you can share it as a link.'));
  if(ph==='done'){
   const tot=log.length,ok=log.filter(x=>x.ok).length,by={};log.forEach(x=>{by[x.kind]=by[x.kind]||[0,0];by[x.kind][1]++;if(x.ok)by[x.kind][0]++;});
   const miss=log.filter(x=>!x.ok).slice(0,12);
@@ -484,6 +593,7 @@ function Trainer(){
    h('p',{className:'note'},'Accuracy compares your choices to this app\u2019s approximate charts.'));
  }
  const n=hd.node,sdv=hd.sd,acts=actsOf(hd.last,cfg),show=cfg.fb==='each'&&hd.fbk,okc=log.filter(x=>x.ok).length;
+ const record=n?null:{v:1,c:{t:cfg.tbl,s:cfg.st,m:cfg.mode},k:hd.cards,p:hd.rec,...(sdv?{z:{b:sdv.board,o:sdv.oc,s:sdv.seat,r:sdv.res,e:Math.round(sdv.eq*100)}}:{})};
  return h('div',{className:'panel'},
   h('div',{className:'score'},h('span',null,'Hand '+idx+' / '+cfg.n),h('span',null,cfg.fb==='each'?okc+' / '+log.length+' correct':'Feedback at the end')),
   h(Felt,{seats:S,hero:hd.last.hero,acts,board:sdv?sdv.board:null}),
@@ -492,20 +602,56 @@ function Trainer(){
   show?h('div',{className:'fb'+(hd.fbk.ok?'':' bad'),role:'status'},h('strong',null,hd.fbk.ok?'Correct. ':'Not quite. '),'The chart '+ACT[hd.fbk.gto]+' with '+hd.fbk.hand+' here.'):null,
   sdv?h('p',{className:'note'},'Opponent ('+sdv.seat+') shows '+sdv.oc.map(fmt).join(' ')+'. '+(sdv.res==='win'?'You win':sdv.res==='lose'?'You lose':'You split')+' the pot. Your equity before the board was about '+Math.round(sdv.eq*100)+'%.'):null,
   n?h('div',{className:'acts',style:{gridTemplateColumns:'repeat('+Math.min(optsOf(n,cfg).length,2)+',1fr)',marginTop:12}},optsOf(n,cfg).map(([k,l])=>h('button',{key:k,className:'act'+(k==='fold'?' f':k==='call'?' cl':''),onClick:()=>decide(k)},l)))
-   :h('div',{className:'spotbtns'},h('button',{className:'btn',onClick:next},idx>=cfg.n?'See results':'Next hand'),h('button',{className:'btn ghost',onClick:()=>setPh('done')},'End session')));
+   :h('div',null,h('div',{className:'spotbtns'},h('button',{className:'btn',onClick:next},idx>=cfg.n?'See results':'Next hand'),h('button',{className:'btn ghost',onClick:()=>setPh('done')},'End session')),h(ShareBar,{raw:enc(record)})));
+}
+
+const SITE='https://gto-poker-coach-sigma.vercel.app';
+const PATH={ranges:'/',tree:'/3-bet-4-bet-ranges',pf:'/push-fold-charts',post:'/postflop-c-bet-basics',spr:'/spr-calculator',train:'/preflop-trainer',quiz:'/raise-or-fold-practice',combo:'/poker-combo-counter',math:'/pot-odds-mdf-calculator',gloss:'/poker-glossary',saved:'/saved'};
+const BYPATH=Object.fromEntries(Object.entries(PATH).map(([k,v])=>[v,k]));
+const tabFromPath=()=>BYPATH[(location.pathname.replace(/\/+$/,'')||'/')]||'ranges';
+const SEO={
+ ranges:{t:"Poker Preflop Opening Ranges 6-Max & 9-Max (15bb-200bb) | GTO Poker Coach",d:"Free poker study tools: preflop ranges for 6-max and 9-max, push/fold charts, 3-bet and 4-bet ranges, pot odds and MDF calculators, and a preflop trainer.",h:"Preflop opening ranges",i:"Opening ranges for 6-max and 9-max from 15bb to 200bb, with cash and tournament options. Pick a position to see its raise range and how the big blind defends."},
+ tree:{t:"3-Bet & 4-Bet Preflop Ranges at 100bb | GTO Poker Coach",d:"See which hands call, 3-bet, 4-bet or shove when a pot is opened, by position at 100bb. Choose who opened and who defended to view each range.",h:"3-bet and 4-bet ranges",i:"See how ranges change once a pot is opened, 3-bet or 4-bet at 100bb. Choose who opened and who defended to view the call, raise and all-in hands."},
+ pf:{t:"Heads-Up Push/Fold Charts 8-20bb with ICM Bubble Factor | GTO Poker Coach",d:"Heads-up push/fold charts for 8 to 20bb: which hands the small blind should shove and the big blind should call, with an ICM bubble factor.",h:"Push/fold charts",i:"Heads-up push/fold charts for 8 to 20bb. See which hands the small blind should shove and the big blind should call, with a bubble factor for tournaments."},
+ post:{t:"C-Bet Frequency & Sizing by Board Texture | GTO Poker Coach",d:"Continuation bet frequency and sizing on dry, wet, paired and monotone boards, for the preflop raiser in position or out of position.",h:"C-bet frequency and sizing",i:"Continuation bet frequency and sizing by board texture: dry, wet, paired and monotone, for the preflop raiser in or out of position."},
+ spr:{t:"SPR Calculator & Geometric Bet Sizing Planner | GTO Poker Coach",d:"Enter your stack and the pot to get the stack-to-pot ratio and the geometric bet size that gets all-in by the river.",h:"SPR and geometric sizing",i:"Enter your stack and the pot to get the stack-to-pot ratio and the bet size, as a share of the pot, that puts the stack in by the river."},
+ train:{t:"Free Preflop Poker Trainer: Practice Against a GTO-Style Opponent | GTO Poker Coach",d:"Practice preflop decisions at the table: choose the game, stack, seat and spot type, play the hand out and review your accuracy.",h:"Preflop trainer",i:"Practice preflop spots against an opponent that follows this site’s charts. Choose the game, stack, seat and spot type, then review your accuracy."},
+ quiz:{t:"Poker Raise-or-Fold Practice Quiz | GTO Poker Coach",d:"Quick raise-or-fold drills across positions and stack depths from 15bb to 200bb, with instant feedback and a running streak.",h:"Raise-or-fold practice",i:"Quick raise-or-fold drills across positions and stack depths, with instant feedback and a running streak."},
+ combo:{t:"Poker Combo Counter with Blockers | GTO Poker Coach",d:"Pick your cards and the board to see how many combinations of each hand remain in an opponent range after blockers.",h:"Combo counter",i:"Pick your cards and the board to see how many combinations of each hand remain in an opponent range after blockers."},
+ math:{t:"Poker Pot Odds, MDF & EV Calculator | GTO Poker Coach",d:"Work out the equity you need to call, minimum defense frequency, bluff ratios and the EV of a call from the pot and bet size.",h:"Pot odds and MDF calculator",i:"Work out the equity you need to call, minimum defense frequency, bluff ratios and the EV of a call from the pot and bet size."},
+ gloss:{t:"GTO Poker Glossary: Nash Equilibrium, EV, MDF, Blockers & More | GTO Poker Coach",d:"Plain-language definitions of GTO poker terms such as Nash equilibrium, EV, range, combos, blockers, MDF, SPR and ICM.",h:"GTO poker glossary",i:"Plain-language definitions of common GTO poker terms such as Nash equilibrium, EV, range, combos, blockers, MDF and ICM."},
+ saved:{t:"Saved Spots | GTO Poker Coach",d:"Your saved poker spots and notes, stored in this browser.",h:"Saved spots",i:"Spots you saved with notes. They are stored in this browser only."}};
+
+const SAVABLE=Object.keys(PATH).filter(k=>k!=='saved');
+const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+const cleanSaved=x=>Array.isArray(x)?x.filter(s=>s&&typeof s==='object'&&typeof s.id==='string'&&SAVABLE.includes(s.type)&&typeof s.title==='string'&&s.params&&typeof s.params==='object'&&!Array.isArray(s.params)).slice(0,200).map(s=>({id:str(s.id,40),type:s.type,title:str(s.title,120),note:str(s.note,1000),params:s.params})):[];
+class Boundary extends React.Component{
+ constructor(p){super(p);this.state={err:false};}
+ static getDerivedStateFromError(){return {err:true};}
+ componentDidCatch(e){console.error(e);}
+ render(){return this.state.err?h('div',{className:'panel',role:'alert'},h('p',{style:{marginTop:0}},'Something went wrong loading this page.'),h('button',{className:'btn',onClick:this.props.onReset},'Go to Open ranges')):this.props.children;}
 }
 
 function App(){
- const [tab,setTab]=useState('ranges'),[load,setLoad]=useState(null);
- const [saved,setSaved]=useState(()=>{try{return JSON.parse(localStorage.getItem('gto-saved')||'[]');}catch(e){return [];}});
+ const [tab,setTab]=useState(tabFromPath),[load,setLoad]=useState(null);
+ const [shared,setShared]=useState(()=>{try{const q=new URLSearchParams(location.search).get('hand');return q&&tabFromPath()==='train'?(readHand(q)||'bad'):null;}catch(e){return null;}});
+ const clearShared=()=>{setShared(null);if(location.search)history.replaceState(null,'',location.pathname);};
+ const [saved,setSaved]=useState(()=>{try{return cleanSaved(JSON.parse(localStorage.getItem('gto-saved')||'[]'));}catch(e){return [];}});
  useEffect(()=>{try{localStorage.setItem('gto-saved',JSON.stringify(saved));}catch(e){}},[saved]);
  const save=s=>setSaved([{...s,id:Date.now()+Math.random().toString(36).slice(2,6)},...saved]);
- const open=s=>{setLoad(s);setTab(s.type);};
+ const open=s=>{setLoad(s);setTab(s.type);history.pushState(null,'',PATH[s.type]);};
  const init=load&&load.type===tab?load.params:null,key=tab+(init?load.id:''),pr={key,init,onSave:save};
  const [menu,setMenu]=useState(null);
  const NAV=[['Preflop',[['ranges','Open ranges'],['tree','3-bet / 4-bet'],['pf','Push/fold']]],['Postflop',[['post','Postflop basics'],['spr','SPR planner']]],['Train',[['train','Trainer'],['quiz','Practice']]],['Tools',[['combo','Combos'],['math','Bet math'],['gloss','Glossary']]]];
  const LBL=Object.fromEntries(NAV.flatMap(g=>g[1]).concat([['saved','Saved spots']])),SAV='Saved ('+saved.length+')';
- const go=k=>{setTab(k);setMenu(null);window.scrollTo(0,0);};
+ const go=k=>{if(shared)clearShared();if(location.pathname!==PATH[k])history.pushState(null,'',PATH[k]);setTab(k);setMenu(null);window.scrollTo(0,0);};
+ useEffect(()=>{const f=()=>setTab(tabFromPath());window.addEventListener('popstate',f);return()=>window.removeEventListener('popstate',f);},[]);
+ useEffect(()=>{
+  const d=SEO[tab],u=SITE+PATH[tab],set=(s,a,v)=>{const e=document.querySelector(s);if(e)e.setAttribute(a,v);};
+  document.title=d.t;set('meta[name="description"]','content',d.d);set('link[rel="canonical"]','href',u);
+  set('meta[property="og:title"]','content',d.t);set('meta[property="og:description"]','content',d.d);set('meta[property="og:url"]','content',u);
+  set('meta[name="robots"]','content',tab==='saved'||!BYPATH[location.pathname.replace(/\/+$/,'')||'/']||/[?&]hand=/.test(location.search)?'noindex,follow':'index,follow');
+ },[tab,shared]);
  useEffect(()=>{
   if(!menu)return;
   const dn=e=>{if(!e.target.closest('.nav'))setMenu(null);},kd=e=>{if(e.key==='Escape')setMenu(null);};
@@ -515,19 +661,20 @@ function App(){
  return h('div',null,
   h('nav',{className:'nav','aria-label':'Main'},
    h('div',{className:'navin'},
-    h('button',{className:'navbrand',onClick:()=>go('ranges'),'aria-label':'GTO Poker Coach, go to Open ranges'},h('img',{src:logo,alt:'',width:345,height:360}),h('span',null,'GTO Poker ',h('b',null,'Coach'))),
+    h('a',{className:'navbrand',href:'/',onClick:e=>{e.preventDefault();go('ranges');},'aria-label':'GTO Poker Coach, go to Open ranges'},h('img',{src:logo,alt:'',width:345,height:360}),h('span',null,'GTO Poker ',h('b',null,'Coach'))),
     h('div',{className:'navlinks'},
      NAV.map(([g,items])=>h('div',{key:g,className:'ngw'},
       h('button',{className:'ng','aria-haspopup':'true','aria-expanded':menu===g,'aria-current':items.some(x=>x[0]===tab)?'true':undefined,onClick:()=>setMenu(menu===g?null:g)},g,h('i',{className:'car'})),
-      menu===g?h('div',{className:'drop',role:'menu'},items.map(([k,l])=>h('button',{key:k,role:'menuitem',className:'ni'+(tab===k?' on':''),'aria-current':tab===k?'page':undefined,onClick:()=>go(k)},l))):null)),
-     h('button',{className:'ng','aria-current':tab==='saved'?'page':undefined,onClick:()=>go('saved')},SAV)),
+      h('div',{className:'drop'+(menu===g?' open':''),role:'menu'},items.map(([k,l])=>h('a',{key:k,role:'menuitem',href:PATH[k],className:'ni'+(tab===k?' on':''),'aria-current':tab===k?'page':undefined,onClick:e=>{e.preventDefault();go(k);}},l))))),
+     h('a',{className:'ng',href:PATH.saved,'aria-current':tab==='saved'?'page':undefined,onClick:e=>{e.preventDefault();go('saved');}},SAV)),
     h('button',{className:'burger','aria-label':'Menu','aria-expanded':menu==='mobile','aria-controls':'mpanel',onClick:()=>setMenu(menu==='mobile'?null:'mobile')},h('span'),h('span'),h('span'))),
-   menu==='mobile'?h('div',{id:'mpanel',className:'mpanel'},
-    NAV.map(([g,items])=>h('div',{key:g},h('div',{className:'mh'},g),h('div',{className:'mgrid'},items.map(([k,l])=>h('button',{key:k,className:'mi'+(tab===k?' on':''),'aria-current':tab===k?'page':undefined,onClick:()=>go(k)},l))))),
-    h('div',{className:'mh'},'Saved'),h('div',{className:'mgrid'},h('button',{className:'mi'+(tab==='saved'?' on':''),'aria-current':tab==='saved'?'page':undefined,onClick:()=>go('saved')},SAV))):null),
+   h('div',{id:'mpanel',className:'mpanel'+(menu==='mobile'?' open':'')},
+    NAV.map(([g,items])=>h('div',{key:g},h('div',{className:'mh'},g),h('div',{className:'mgrid'},items.map(([k,l])=>h('a',{key:k,href:PATH[k],className:'mi'+(tab===k?' on':''),'aria-current':tab===k?'page':undefined,onClick:e=>{e.preventDefault();go(k);}},l))))),
+    h('div',{className:'mh'},'Saved'),h('div',{className:'mgrid'},h('a',{href:PATH.saved,className:'mi'+(tab==='saved'?' on':''),'aria-current':tab==='saved'?'page':undefined,onClick:e=>{e.preventDefault();go('saved');}},SAV)))),
   h('main',{className:'wrap'},
-   h('h2',{className:'pt'},LBL[tab]),
-   tab==='ranges'?h(Ranges,pr):tab==='tree'?h(Tree,pr):tab==='post'?h(Postflop,pr):tab==='combo'?h(Combos,pr):tab==='spr'?h(Spr,pr):tab==='pf'?h(PushFold,pr):tab==='train'?h(Trainer):tab==='math'?h(Calc):tab==='quiz'?h(Quiz):tab==='gloss'?h(Glossary):h(Saved,{saved,setSaved,open})));
+   h('h1',{className:'pt'},SEO[tab].h),h('p',{className:'intro'},SEO[tab].i),
+   h(Boundary,{key:key,onReset:()=>{setLoad(null);go('ranges');}},
+   tab==='ranges'?h(Ranges,pr):tab==='tree'?h(Tree,pr):tab==='post'?h(Postflop,pr):tab==='combo'?h(Combos,pr):tab==='spr'?h(Spr,pr):tab==='pf'?h(PushFold,pr):tab==='train'?h(Trainer,{shared,onClear:clearShared}):tab==='math'?h(Calc):tab==='quiz'?h(Quiz):tab==='gloss'?h(Glossary):h(Saved,{saved,setSaved,open}))));
 }
 
 export default App;
