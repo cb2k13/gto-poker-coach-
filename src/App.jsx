@@ -606,10 +606,11 @@ function Trainer({shared,onClear}){
 }
 
 const SITE='https://gto-poker-coach-sigma.vercel.app';
-const PATH={ranges:'/',tree:'/3-bet-4-bet-ranges',pf:'/push-fold-charts',post:'/postflop-c-bet-basics',spr:'/spr-calculator',train:'/preflop-trainer',quiz:'/raise-or-fold-practice',combo:'/poker-combo-counter',math:'/pot-odds-mdf-calculator',gloss:'/poker-glossary',saved:'/saved'};
+const PATH={home:'/',ranges:'/preflop-ranges',tree:'/3-bet-4-bet-ranges',pf:'/push-fold-charts',post:'/postflop-c-bet-basics',spr:'/spr-calculator',train:'/preflop-trainer',quiz:'/raise-or-fold-practice',combo:'/poker-combo-counter',math:'/pot-odds-mdf-calculator',gloss:'/poker-glossary',saved:'/saved'};
 const BYPATH=Object.fromEntries(Object.entries(PATH).map(([k,v])=>[v,k]));
-const tabFromPath=()=>BYPATH[(location.pathname.replace(/\/+$/,'')||'/')]||'ranges';
+const tabFromPath=()=>BYPATH[(location.pathname.replace(/\/+$/,'')||'/')]||'home';
 const SEO={
+ home:{t:"GTO Poker Coach: Free Preflop Ranges, Push/Fold Charts & Poker Trainer",d:"Free poker study tools: preflop ranges for 6-max and 9-max, push/fold charts, a preflop trainer, and pot odds, MDF and SPR calculators. No sign-up.",h:"Study the ranges. Drill the spots. Play with confidence.",i:"Free poker study tools that run in your browser."},
  ranges:{t:"Poker Preflop Opening Ranges 6-Max & 9-Max (15bb-200bb) | GTO Poker Coach",d:"Free poker study tools: preflop ranges for 6-max and 9-max, push/fold charts, 3-bet and 4-bet ranges, pot odds and MDF calculators, and a preflop trainer.",h:"Preflop opening ranges",i:"Opening ranges for 6-max and 9-max from 15bb to 200bb, with cash and tournament options. Pick a position to see its raise range and how the big blind defends."},
  tree:{t:"3-Bet & 4-Bet Preflop Ranges at 100bb | GTO Poker Coach",d:"See which hands call, 3-bet, 4-bet or shove when a pot is opened, by position at 100bb. Choose who opened and who defended to view each range.",h:"3-bet and 4-bet ranges",i:"See how ranges change once a pot is opened, 3-bet or 4-bet at 100bb. Choose who opened and who defended to view the call, raise and all-in hands."},
  pf:{t:"Heads-Up Push/Fold Charts 8-20bb with ICM Bubble Factor | GTO Poker Coach",d:"Heads-up push/fold charts for 8 to 20bb: which hands the small blind should shove and the big blind should call, with an ICM bubble factor.",h:"Push/fold charts",i:"Heads-up push/fold charts for 8 to 20bb. See which hands the small blind should shove and the big blind should call, with a bubble factor for tournaments."},
@@ -621,6 +622,66 @@ const SEO={
  math:{t:"Poker Pot Odds, MDF & EV Calculator | GTO Poker Coach",d:"Work out the equity you need to call, minimum defense frequency, bluff ratios and the EV of a call from the pot and bet size.",h:"Pot odds and MDF calculator",i:"Work out the equity you need to call, minimum defense frequency, bluff ratios and the EV of a call from the pot and bet size."},
  gloss:{t:"GTO Poker Glossary: Nash Equilibrium, EV, MDF, Blockers & More | GTO Poker Coach",d:"Plain-language definitions of GTO poker terms such as Nash equilibrium, EV, range, combos, blockers, MDF, SPR and ICM.",h:"GTO poker glossary",i:"Plain-language definitions of common GTO poker terms such as Nash equilibrium, EV, range, combos, blockers, MDF and ICM."},
  saved:{t:"Saved Spots | GTO Poker Coach",d:"Your saved poker spots and notes, stored in this browser.",h:"Saved spots",i:"Spots you saved with notes. They are stored in this browser only."}};
+
+const NAVG=[['Preflop',[['ranges','Open ranges'],['tree','3-bet / 4-bet'],['pf','Push/fold']]],['Postflop',[['post','Postflop basics'],['spr','SPR planner']]],['Train',[['train','Trainer'],['quiz','Practice']]],['Tools',[['combo','Combos'],['math','Bet math'],['gloss','Glossary']]]];
+function Home({go}){
+ const to=(k,cls,kids,extra)=>h('a',{href:PATH[k],className:cls,onClick:e=>{e.preventDefault();go(k);},...(extra||{})},kids);
+ const btn=RANGES[100].BTN,co=RANGES[100].CO,share=s=>[...s].reduce((t,x)=>t+cm(x),0)/1326;
+ const tools=NAVG.flatMap(([g,it])=>it.map(([k,l])=>[g,k,l])),need=50/(100+2*50),mdf=100/(100+50);
+ const stats=[[STACKS.length,'stack depths','15bb to 200bb'],[2,'table sizes','6-max and 9-max'],[tools.length,'tools','from ranges to calculators'],[0,'accounts needed','saved spots stay on your device']];
+ const steps=[['Pick a spot','Choose the table size, stack depth and seat you want to study.'],['Study the chart','See which hands raise, call or fold, and how ranges shift with position and stack.'],['Drill it','Play the spot in the trainer, review every mistake, and share hands with friends.']];
+ return h('div',{className:'home'},
+  h('section',{className:'lhero'},
+   h('div',{className:'hero-copy'},
+    h('span',{className:'pill'},'Free poker study tools'),
+    h('h1',{className:'hero-h'},'Study the ranges. ',h('span',{className:'grad'},'Drill the spots.'),' Play with confidence.'),
+    h('p',{className:'hero-p'},'Preflop ranges for 6-max and 9-max, push/fold charts, a hand-by-hand trainer and the poker math behind every decision, all free in your browser.'),
+    h('div',{className:'cta-row'},to('ranges','cta','Open the ranges'),to('train','cta ghost','Try the trainer')),
+    h('p',{className:'fine'},'No sign-up \u00b7 Works on your phone \u00b7 Saved spots stay on your device')),
+   h('div',{className:'hv','aria-hidden':'true'},
+    h('div',{className:'win'},
+     h('div',{className:'winbar'},h('i'),h('i'),h('i'),h('span',null,'BTN \u00b7 100bb \u00b7 Cash \u00b7 9-max')),
+     h('div',{className:'grid hgrid'},ALL.map((x,i)=>h('div',{key:x,className:'cell'+(btn.has(x)?' in':''),style:{animationDelay:(Math.floor(i/13)*45+(i%13)*14)+'ms'}},x)))),
+    h('div',{className:'float'},h('div',{className:'big'},Math.round(share(btn)*100)+'%'),h('div',{className:'lbl'},'of hands the BTN opens at 100bb')))),
+  h('section',{className:'sec'},
+   h('span',{className:'pill'},'What you can do'),
+   h('h2',{className:'sec-h'},'From the first raise to the final shove'),
+   h('p',{className:'sec-p'},'Pick a tool, set the stack and seat, and get an answer in seconds.'),
+   h('div',{className:'fcards'},
+    to('ranges','fcard',[
+     h('div',{key:'v',className:'fvis'},h('div',{className:'mg'},ALL.map(x=>h('i',{key:x,className:co.has(x)?'on':''})))),
+     h('h3',{key:'h'},'Study the charts'),h('p',{key:'p'},'Opening ranges, 3-bet and 4-bet lines, and heads-up push/fold charts from 8bb to 200bb.'),h('span',{key:'a',className:'more'},'Browse ranges \u2192')]),
+    to('train','fcard',[
+     h('div',{key:'v',className:'fvis'},h(Felt,{seats:seatsOf('6-max'),hero:'BTN',acts:{UTG:'Fold',HJ:'Fold',CO:'Raise 2.5'}}),h('div',{className:'board',style:{justifyContent:'center'}},['As','Kd'].map(k=>h('span',{key:k,className:'pc'+(/[hd]/.test(k[1])?' r':'')},fmt(k))))),
+     h('h3',{key:'h'},'Practice at the table'),h('p',{key:'p'},'Play preflop hands against a chart-following opponent, review each decision, then share the hand.'),h('span',{key:'a',className:'more'},'Start a session \u2192')]),
+    to('math','fcard',[
+     h('div',{key:'v',className:'fvis fcalc'},h('div',null,h('div',{className:'big'},Math.round(need*100)+'%'),h('div',{className:'lbl'},'equity needed to call a half-pot bet')),h('div',null,h('div',{className:'big'},Math.round(mdf*100)+'%'),h('div',{className:'lbl'},'of your range must defend')),h('div',{className:'bar'},h('span',{style:{width:Math.round(mdf*100)+'%',background:'#2b8a3e'}}),h('span',{style:{width:Math.round((1-mdf)*100)+'%',background:'#d23b38'}}))),
+     h('h3',{key:'h'},'Do the math'),h('p',{key:'p'},'Pot odds, minimum defense frequency, SPR planning and combo counting with blockers.'),h('span',{key:'a',className:'more'},'Open the calculators \u2192')]))),
+  h('section',{className:'strip'},stats.map(([n,t,s])=>h('div',{key:t,className:'stat'},h('div',{className:'big'},n),h('div',{className:'stat-t'},t),h('div',{className:'lbl'},s)))),
+  h('section',{className:'sec'},
+   h('span',{className:'pill'},'All tools'),
+   h('h2',{className:'sec-h'},tools.length+' tools, zero sign-ups'),
+   h('div',{className:'tiles'},tools.map(([g,k,l])=>to(k,'tile',[h('span',{key:'g',className:'ttag'},g),h('b',{key:'b'},l),h('span',{key:'i',className:'tile-i'},SEO[k].i)])))),
+  h('section',{className:'sec'},
+   h('span',{className:'pill'},'How it works'),
+   h('h2',{className:'sec-h'},'Three steps to a sharper game'),
+   h('ol',{className:'steps2'},steps.map(([t,d],i)=>h('li',{key:t},h('span',{className:'num'},i+1),h('b',null,t),h('p',null,d))))),
+  h('section',{className:'honest'},
+   h('h2',null,'Straight about the data'),
+   h('p',null,'The open, 3-bet and 4-bet charts are our own approximations of solver-style play, not solver output, and each one is labeled that way. The heads-up push/fold charts are computed from simulated hand equities. Use the site to learn patterns and practice, and check high-stakes decisions against a real solver.'),
+   to('gloss','more','New to the terms? Read the glossary \u2192')),
+  h('section',{className:'band'},
+   h('h2',null,'Ready to put it to work?'),
+   h('p',null,'Jump into a range or start a trainer session. It takes a few seconds and it is free.'),
+   h('div',{className:'cta-row',style:{justifyContent:'center'}},to('ranges','cta','Open the ranges'),to('train','cta ghost','Start training'))));
+}
+function Footer({go}){
+ const to=(k,l)=>h('a',{href:PATH[k],onClick:e=>{e.preventDefault();go(k);}},l);
+ return h('footer',{className:'foot'},
+  h('div',{className:'footin'},
+   h('div',null,h('b',null,'GTO Poker Coach'),h('p',null,'Free poker study tools. Charts are approximations for learning, not solver output. No account needed, and saved spots stay in your browser.')),
+   h('nav',{'aria-label':'Footer'},to('home','Home'),to('ranges','Ranges'),to('pf','Push/fold'),to('train','Trainer'),to('math','Calculators'),to('gloss','Glossary'))));
+}
 
 const SAVABLE=Object.keys(PATH).filter(k=>k!=='saved');
 const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
@@ -642,7 +703,7 @@ function App(){
  const open=s=>{setLoad(s);setTab(s.type);history.pushState(null,'',PATH[s.type]);};
  const init=load&&load.type===tab?load.params:null,key=tab+(init?load.id:''),pr={key,init,onSave:save};
  const [menu,setMenu]=useState(null);
- const NAV=[['Preflop',[['ranges','Open ranges'],['tree','3-bet / 4-bet'],['pf','Push/fold']]],['Postflop',[['post','Postflop basics'],['spr','SPR planner']]],['Train',[['train','Trainer'],['quiz','Practice']]],['Tools',[['combo','Combos'],['math','Bet math'],['gloss','Glossary']]]];
+ const NAV=NAVG;
  const LBL=Object.fromEntries(NAV.flatMap(g=>g[1]).concat([['saved','Saved spots']])),SAV='Saved ('+saved.length+')';
  const go=k=>{if(shared)clearShared();if(location.pathname!==PATH[k])history.pushState(null,'',PATH[k]);setTab(k);setMenu(null);window.scrollTo(0,0);};
  useEffect(()=>{const f=()=>setTab(tabFromPath());window.addEventListener('popstate',f);return()=>window.removeEventListener('popstate',f);},[]);
@@ -661,7 +722,7 @@ function App(){
  return h('div',null,
   h('nav',{className:'nav','aria-label':'Main'},
    h('div',{className:'navin'},
-    h('a',{className:'navbrand',href:'/',onClick:e=>{e.preventDefault();go('ranges');},'aria-label':'GTO Poker Coach, go to Open ranges'},h('img',{src:logo,alt:'',width:345,height:360}),h('span',null,'GTO Poker ',h('b',null,'Coach'))),
+    h('a',{className:'navbrand',href:'/',onClick:e=>{e.preventDefault();go('home');},'aria-label':'GTO Poker Coach, go to the home page'},h('img',{src:logo,alt:'',width:345,height:360}),h('span',null,'GTO Poker ',h('b',null,'Coach'))),
     h('div',{className:'navlinks'},
      NAV.map(([g,items])=>h('div',{key:g,className:'ngw'},
       h('button',{className:'ng','aria-haspopup':'true','aria-expanded':menu===g,'aria-current':items.some(x=>x[0]===tab)?'true':undefined,onClick:()=>setMenu(menu===g?null:g)},g,h('i',{className:'car'})),
@@ -669,12 +730,15 @@ function App(){
      h('a',{className:'ng',href:PATH.saved,'aria-current':tab==='saved'?'page':undefined,onClick:e=>{e.preventDefault();go('saved');}},SAV)),
     h('button',{className:'burger','aria-label':'Menu','aria-expanded':menu==='mobile','aria-controls':'mpanel',onClick:()=>setMenu(menu==='mobile'?null:'mobile')},h('span'),h('span'),h('span'))),
    h('div',{id:'mpanel',className:'mpanel'+(menu==='mobile'?' open':'')},
+    h('div',{className:'mgrid',style:{marginTop:12}},h('a',{href:PATH.home,className:'mi'+(tab==='home'?' on':''),'aria-current':tab==='home'?'page':undefined,onClick:e=>{e.preventDefault();go('home');}},'Home')),
     NAV.map(([g,items])=>h('div',{key:g},h('div',{className:'mh'},g),h('div',{className:'mgrid'},items.map(([k,l])=>h('a',{key:k,href:PATH[k],className:'mi'+(tab===k?' on':''),'aria-current':tab===k?'page':undefined,onClick:e=>{e.preventDefault();go(k);}},l))))),
     h('div',{className:'mh'},'Saved'),h('div',{className:'mgrid'},h('a',{href:PATH.saved,className:'mi'+(tab==='saved'?' on':''),'aria-current':tab==='saved'?'page':undefined,onClick:e=>{e.preventDefault();go('saved');}},SAV)))),
-  h('main',{className:'wrap'},
-   h('h1',{className:'pt'},SEO[tab].h),h('p',{className:'intro'},SEO[tab].i),
+  h('main',{className:tab==='home'?'home-main':'wrap'},
+   tab==='home'?null:h('h1',{className:'pt'},SEO[tab].h),tab==='home'?null:h('p',{className:'intro'},SEO[tab].i),
    h(Boundary,{key:key,onReset:()=>{setLoad(null);go('ranges');}},
-   tab==='ranges'?h(Ranges,pr):tab==='tree'?h(Tree,pr):tab==='post'?h(Postflop,pr):tab==='combo'?h(Combos,pr):tab==='spr'?h(Spr,pr):tab==='pf'?h(PushFold,pr):tab==='train'?h(Trainer,{shared,onClear:clearShared}):tab==='math'?h(Calc):tab==='quiz'?h(Quiz):tab==='gloss'?h(Glossary):h(Saved,{saved,setSaved,open}))));
+   tab==='home'?h(Home,{go}):tab==='ranges'?h(Ranges,pr):tab==='tree'?h(Tree,pr):tab==='post'?h(Postflop,pr):tab==='combo'?h(Combos,pr):tab==='spr'?h(Spr,pr):tab==='pf'?h(PushFold,pr):tab==='train'?h(Trainer,{shared,onClear:clearShared}):tab==='math'?h(Calc):tab==='quiz'?h(Quiz):tab==='gloss'?h(Glossary):h(Saved,{saved,setSaved,open}))),
+  h(Footer,{go}));
 }
 
 export default App;
+
