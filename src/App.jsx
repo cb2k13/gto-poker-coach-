@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { PF, BFS } from "./pushfoldData.js";
 import logo from "./assets/logo.png";
+import { UPDATED } from "./siteConfig.js";
 
 const h = React.createElement;
 const R="AKQJT98765432".split(""), RI={};R.forEach((r,i)=>RI[r]=i);
@@ -517,7 +518,7 @@ function readHand(raw){
  }catch(e){return null;}
 }
 function handText(rec,url){
- const {cfg,cards,steps,sd}=rec,L=['GTO Poker Coach hand ('+cfg.tbl+', '+cfg.st+'bb, '+cfg.mode+')','Hero ('+steps[0].node.hero+'): '+cards.map(fmt).join(' ')];
+ const {cfg,cards,steps,sd}=rec,L=['CB GTO Poker hand ('+cfg.tbl+', '+cfg.st+'bb, '+cfg.mode+')','Hero ('+steps[0].node.hero+'): '+cards.map(fmt).join(' ')];
  steps.forEach((s,i)=>{const o=optsOf(s.node,cfg),lab=k=>(o.find(x=>x[0]===k)||[0,k])[1];
   L.push(i===0?storyOf(s.node,cfg):'Your move.');L.push('Hero: '+lab(s.pick)+' (chart: '+lab(gtoFor(s.node,cfg))+')');L.push(s.lines.join(' '));});
  if(sd)L.push('Board: '+sd.b.map(fmt).join(' ')+'. '+sd.s+' shows '+sd.o.map(fmt).join(' ')+'. Hero '+(sd.r==='win'?'wins':sd.r==='lose'?'loses':'splits')+'.');
@@ -529,7 +530,7 @@ function ShareBar({raw}){
  const url=location.origin+PATH.train+'?hand='+raw;
  const flash=t=>{setMsg(t);setTimeout(()=>setMsg(''),2500);};
  const copy=async(t,okm)=>{try{await navigator.clipboard.writeText(t);flash(okm);}catch(e){setBox(true);flash('Copy it from the box below.');}};
- const share=async()=>{if(navigator.share){try{await navigator.share({title:'A hand from GTO Poker Coach',text:'Take a look at this poker hand',url});return;}catch(e){if(e&&e.name==='AbortError')return;}}copy(url,'Link copied');};
+ const share=async()=>{if(navigator.share){try{await navigator.share({title:'A hand from CB GTO Poker',text:'Take a look at this poker hand',url});return;}catch(e){if(e&&e.name==='AbortError')return;}}copy(url,'Link copied');};
  return h('div',null,
   h('div',{className:'sharebar'},
    h('button',{className:'btn',onClick:share},'Share hand'),
@@ -606,22 +607,23 @@ function Trainer({shared,onClear}){
 }
 
 const SITE='https://gto-poker-coach-sigma.vercel.app';
-const PATH={home:'/',ranges:'/preflop-ranges',tree:'/3-bet-4-bet-ranges',pf:'/push-fold-charts',post:'/postflop-c-bet-basics',spr:'/spr-calculator',train:'/preflop-trainer',quiz:'/raise-or-fold-practice',combo:'/poker-combo-counter',math:'/pot-odds-mdf-calculator',gloss:'/poker-glossary',saved:'/saved'};
+const PATH={home:'/',ranges:'/preflop-ranges',tree:'/3-bet-4-bet-ranges',pf:'/push-fold-charts',post:'/postflop-c-bet-basics',spr:'/spr-calculator',train:'/preflop-trainer',quiz:'/raise-or-fold-practice',combo:'/poker-combo-counter',math:'/pot-odds-mdf-calculator',gloss:'/poker-glossary',saved:'/saved',about:'/about'};
 const BYPATH=Object.fromEntries(Object.entries(PATH).map(([k,v])=>[v,k]));
 const tabFromPath=()=>BYPATH[(location.pathname.replace(/\/+$/,'')||'/')]||'home';
 const SEO={
- home:{t:"GTO Poker Coach: Free Preflop Ranges, Push/Fold Charts & Poker Trainer",d:"Free poker study tools: preflop ranges for 6-max and 9-max, push/fold charts, a preflop trainer, and pot odds, MDF and SPR calculators. No sign-up.",h:"Study the ranges. Drill the spots. Play with confidence.",i:"Free poker study tools that run in your browser."},
- ranges:{t:"Poker Preflop Opening Ranges 6-Max & 9-Max (15bb-200bb) | GTO Poker Coach",d:"Free poker study tools: preflop ranges for 6-max and 9-max, push/fold charts, 3-bet and 4-bet ranges, pot odds and MDF calculators, and a preflop trainer.",h:"Preflop opening ranges",i:"Opening ranges for 6-max and 9-max from 15bb to 200bb, with cash and tournament options. Pick a position to see its raise range and how the big blind defends."},
- tree:{t:"3-Bet & 4-Bet Preflop Ranges at 100bb | GTO Poker Coach",d:"See which hands call, 3-bet, 4-bet or shove when a pot is opened, by position at 100bb. Choose who opened and who defended to view each range.",h:"3-bet and 4-bet ranges",i:"See how ranges change once a pot is opened, 3-bet or 4-bet at 100bb. Choose who opened and who defended to view the call, raise and all-in hands."},
- pf:{t:"Heads-Up Push/Fold Charts 8-20bb with ICM Bubble Factor | GTO Poker Coach",d:"Heads-up push/fold charts for 8 to 20bb: which hands the small blind should shove and the big blind should call, with an ICM bubble factor.",h:"Push/fold charts",i:"Heads-up push/fold charts for 8 to 20bb. See which hands the small blind should shove and the big blind should call, with a bubble factor for tournaments."},
- post:{t:"C-Bet Frequency & Sizing by Board Texture | GTO Poker Coach",d:"Continuation bet frequency and sizing on dry, wet, paired and monotone boards, for the preflop raiser in position or out of position.",h:"C-bet frequency and sizing",i:"Continuation bet frequency and sizing by board texture: dry, wet, paired and monotone, for the preflop raiser in or out of position."},
- spr:{t:"SPR Calculator & Geometric Bet Sizing Planner | GTO Poker Coach",d:"Enter your stack and the pot to get the stack-to-pot ratio and the geometric bet size that gets all-in by the river.",h:"SPR and geometric sizing",i:"Enter your stack and the pot to get the stack-to-pot ratio and the bet size, as a share of the pot, that puts the stack in by the river."},
- train:{t:"Free Preflop Poker Trainer: Practice Against a GTO-Style Opponent | GTO Poker Coach",d:"Practice preflop decisions at the table: choose the game, stack, seat and spot type, play the hand out and review your accuracy.",h:"Preflop trainer",i:"Practice preflop spots against an opponent that follows this site’s charts. Choose the game, stack, seat and spot type, then review your accuracy."},
- quiz:{t:"Poker Raise-or-Fold Practice Quiz | GTO Poker Coach",d:"Quick raise-or-fold drills across positions and stack depths from 15bb to 200bb, with instant feedback and a running streak.",h:"Raise-or-fold practice",i:"Quick raise-or-fold drills across positions and stack depths, with instant feedback and a running streak."},
- combo:{t:"Poker Combo Counter with Blockers | GTO Poker Coach",d:"Pick your cards and the board to see how many combinations of each hand remain in an opponent range after blockers.",h:"Combo counter",i:"Pick your cards and the board to see how many combinations of each hand remain in an opponent range after blockers."},
- math:{t:"Poker Pot Odds, MDF & EV Calculator | GTO Poker Coach",d:"Work out the equity you need to call, minimum defense frequency, bluff ratios and the EV of a call from the pot and bet size.",h:"Pot odds and MDF calculator",i:"Work out the equity you need to call, minimum defense frequency, bluff ratios and the EV of a call from the pot and bet size."},
- gloss:{t:"GTO Poker Glossary: Nash Equilibrium, EV, MDF, Blockers & More | GTO Poker Coach",d:"Plain-language definitions of GTO poker terms such as Nash equilibrium, EV, range, combos, blockers, MDF, SPR and ICM.",h:"GTO poker glossary",i:"Plain-language definitions of common GTO poker terms such as Nash equilibrium, EV, range, combos, blockers, MDF and ICM."},
- saved:{t:"Saved Spots | GTO Poker Coach",d:"Your saved poker spots and notes, stored in this browser.",h:"Saved spots",i:"Spots you saved with notes. They are stored in this browser only."}};
+ home:{t:"CB GTO Poker: Free Preflop Ranges, Push/Fold Charts & Poker Trainer",d:"Free poker study tools: preflop ranges for 6-max and 9-max, push/fold charts, a preflop trainer, and pot odds, MDF and SPR calculators. No sign-up.",h:"Study the ranges. Drill the spots. Play with confidence.",i:"Free poker study tools that run in your browser."},
+ ranges:{t:"Poker Preflop Opening Ranges 6-Max & 9-Max (15bb-200bb) | CB GTO Poker",d:"Free poker study tools: preflop ranges for 6-max and 9-max, push/fold charts, 3-bet and 4-bet ranges, pot odds and MDF calculators, and a preflop trainer.",h:"Preflop opening ranges",i:"Opening ranges for 6-max and 9-max from 15bb to 200bb, with cash and tournament options. Pick a position to see its raise range and how the big blind defends."},
+ tree:{t:"3-Bet & 4-Bet Preflop Ranges at 100bb | CB GTO Poker",d:"See which hands call, 3-bet, 4-bet or shove when a pot is opened, by position at 100bb. Choose who opened and who defended to view each range.",h:"3-bet and 4-bet ranges",i:"See how ranges change once a pot is opened, 3-bet or 4-bet at 100bb. Choose who opened and who defended to view the call, raise and all-in hands."},
+ pf:{t:"Heads-Up Push/Fold Charts 8-20bb with ICM Bubble Factor | CB GTO Poker",d:"Heads-up push/fold charts for 8 to 20bb: which hands the small blind should shove and the big blind should call, with an ICM bubble factor.",h:"Push/fold charts",i:"Heads-up push/fold charts for 8 to 20bb. See which hands the small blind should shove and the big blind should call, with a bubble factor for tournaments."},
+ post:{t:"C-Bet Frequency & Sizing by Board Texture | CB GTO Poker",d:"Continuation bet frequency and sizing on dry, wet, paired and monotone boards, for the preflop raiser in position or out of position.",h:"C-bet frequency and sizing",i:"Continuation bet frequency and sizing by board texture: dry, wet, paired and monotone, for the preflop raiser in or out of position."},
+ spr:{t:"SPR Calculator & Geometric Bet Sizing Planner | CB GTO Poker",d:"Enter your stack and the pot to get the stack-to-pot ratio and the geometric bet size that gets all-in by the river.",h:"SPR and geometric sizing",i:"Enter your stack and the pot to get the stack-to-pot ratio and the bet size, as a share of the pot, that puts the stack in by the river."},
+ train:{t:"Free Preflop Poker Trainer: Practice Against a GTO-Style Opponent | CB GTO Poker",d:"Practice preflop decisions at the table: choose the game, stack, seat and spot type, play the hand out and review your accuracy.",h:"Preflop trainer",i:"Practice preflop spots against an opponent that follows this site’s charts. Choose the game, stack, seat and spot type, then review your accuracy."},
+ quiz:{t:"Poker Raise-or-Fold Practice Quiz | CB GTO Poker",d:"Quick raise-or-fold drills across positions and stack depths from 15bb to 200bb, with instant feedback and a running streak.",h:"Raise-or-fold practice",i:"Quick raise-or-fold drills across positions and stack depths, with instant feedback and a running streak."},
+ combo:{t:"Poker Combo Counter with Blockers | CB GTO Poker",d:"Pick your cards and the board to see how many combinations of each hand remain in an opponent range after blockers.",h:"Combo counter",i:"Pick your cards and the board to see how many combinations of each hand remain in an opponent range after blockers."},
+ math:{t:"Poker Pot Odds, MDF & EV Calculator | CB GTO Poker",d:"Work out the equity you need to call, minimum defense frequency, bluff ratios and the EV of a call from the pot and bet size.",h:"Pot odds and MDF calculator",i:"Work out the equity you need to call, minimum defense frequency, bluff ratios and the EV of a call from the pot and bet size."},
+ gloss:{t:"GTO Poker Glossary: Nash Equilibrium, EV, MDF, Blockers & More | CB GTO Poker",d:"Plain-language definitions of GTO poker terms such as Nash equilibrium, EV, range, combos, blockers, MDF, SPR and ICM.",h:"GTO poker glossary",i:"Plain-language definitions of common GTO poker terms such as Nash equilibrium, EV, range, combos, blockers, MDF and ICM."},
+ about:{t:"About CB GTO Poker: How the Charts Work, Privacy & Terms",d:"About CB GTO Poker: what the free poker study tools are, how the charts are made, plus the privacy policy and terms.",h:"About CB GTO Poker",i:"What this free project is and how the charts are made."},
+ saved:{t:"Saved Spots | CB GTO Poker",d:"Your saved poker spots and notes, stored in this browser.",h:"Saved spots",i:"Spots you saved with notes. They are stored in this browser only."}};
 
 const NAVG=[['Preflop',[['ranges','Open ranges'],['tree','3-bet / 4-bet'],['pf','Push/fold']]],['Postflop',[['post','Postflop basics'],['spr','SPR planner']]],['Train',[['train','Trainer'],['quiz','Practice']]],['Tools',[['combo','Combos'],['math','Bet math'],['gloss','Glossary']]]];
 function Home({go}){
@@ -675,12 +677,53 @@ function Home({go}){
    h('p',null,'Jump into a range or start a trainer session. It takes a few seconds and it is free.'),
    h('div',{className:'cta-row',style:{justifyContent:'center'}},to('ranges','cta','Open the ranges'),to('train','cta ghost','Start training'))));
 }
+const HOW=[
+ ['Open, 3-bet and 4-bet ranges','Hand-built approximations of solver-style play. Each hand gets one action, while real solutions mix some hands at partial frequencies.'],
+ ['Heads-up push/fold charts (8 to 20bb)','Computed for this site: a simulated equity table for every pair of starting hands, solved for an equilibrium with fictitious play. There are no antes, and the bubble factor applies to both players.'],
+ ['Postflop numbers','Approximate trends for single-raised pots at 100bb. They are not hand-by-hand solutions.'],
+ ['Trainer opponents','They follow the same charts. Their reactions to all-in bets are simple assumptions and are not scored.']];
+const PRIV=[
+ ['What we collect','This site has no accounts, and at the time of this update it does not use cookies or analytics. We do not ask for or store personal information on our servers.'],
+ ['Saved spots and notes','These stay in your browser\u2019s local storage on your own device. We cannot see them. You can delete them on the Saved page or by clearing your browser\u2019s site data.'],
+ ['Shared hand links','A shared link contains the hand\u2019s details (cards, seats and actions) in the web address, so anyone with the link can see them. Notes are not included.'],
+ ['Third parties','Pages load a font from Google Fonts, so your browser contacts Google, which receives your IP address and browser details. The site is hosted on Vercel, which may log standard request data such as your IP address and the pages you request. Those companies\u2019 own privacy policies apply to that data.'],
+ ['Age','This site is for adults who are legally allowed to play poker where they live. It is not directed at children under 13.'],
+ ['Changes','If we add analytics, ads or affiliate links, this policy will be updated to say so. The date above shows the latest version.']];
+const TERMS=[
+ ['Education and entertainment only','Nothing on this site is financial, legal, tax or gambling advice.'],
+ ['Approximations, no guarantees','Charts, ranges, percentages and calculators are approximations and may contain errors. They are not solver output unless a page says so, and they do not guarantee any result. Use them at your own risk.'],
+ ['No warranty','The site is provided \u201cas is\u201d without warranties of any kind. To the fullest extent allowed by law, we are not liable for any loss or damage from using it.'],
+ ['No real-money play','This is not a gambling site and no money is played for here. Online poker for money may be restricted where you live, and you are responsible for following your local laws.'],
+ ['No affiliation','This site is not affiliated with, endorsed by or sponsored by any poker room, solver or training company. Product names and trademarks belong to their owners.'],
+ ['Changes','We may update these terms from time to time. Continuing to use the site means you accept the current version.']];
+function About({go}){
+ const to=(k,kids)=>h('a',{href:PATH[k],className:'lnk',onClick:e=>{e.preventDefault();go(k);}},kids);
+ const tools=NAVG.flatMap(([g,it])=>it);
+ return h('div',{className:'about'},
+  h('section',null,h('h2',null,'What this is'),
+   h('p',null,'CB GTO Poker is an independent, free project for poker players who want to learn game-theory-optimal style play. It brings preflop ranges, push/fold charts, a hand-by-hand trainer and the math behind common decisions into one place that runs in your browser.'),
+   h('p',null,'It is built for studying and practice. There are no accounts, no real-money play and nothing to download.')),
+  h('section',null,h('h2',null,'What is inside'),
+   h('ul',{className:'alist'},tools.map(([k,l])=>h('li',{key:k},to(k,l))))),
+  h('section',null,h('h2',null,'How the charts are made'),
+   h('p',null,'Different parts of the site come from different places, so here is what each one is:'),
+   h('div',{className:'how'},HOW.map(([t,d])=>h('div',{key:t,className:'how-i'},h('b',null,t),h('p',null,d)))),
+   h('p',null,'For decisions that matter, check a chart against a real solver. This site is for learning patterns and practicing them.')),
+  h('section',{id:'privacy',className:'fine-print'},
+   h('h2',null,'Privacy Policy and Terms'),
+   h('p',null,'Last updated: '+UPDATED+'.'),
+   h('h3',null,'Privacy Policy'),
+   PRIV.map(([t,d])=>h('p',{key:t},h('b',null,t+'. '),d)),
+   h('h3',null,'Terms and Disclaimer'),
+   TERMS.map(([t,d])=>h('p',{key:t},h('b',null,t+'. '),d)),
+   h('p',null,h('b',null,'Responsible play. '),'If gambling is causing you or someone close to you harm, you can call or text the National Problem Gambling Helpline in the United States at 1-800-GAMBLER (1-800-426-2537), any time, or visit ',h('a',{href:'https://www.ncpgambling.org',target:'_blank',rel:'noopener noreferrer'},'ncpgambling.org'),'.')));
+}
 function Footer({go}){
- const to=(k,l)=>h('a',{href:PATH[k],onClick:e=>{e.preventDefault();go(k);}},l);
+ const to=(k,l,hash)=>h('a',{href:PATH[k]+(hash?'#'+hash:''),onClick:e=>{e.preventDefault();go(k,hash);}},l);
  return h('footer',{className:'foot'},
   h('div',{className:'footin'},
-   h('div',null,h('b',null,'GTO Poker Coach'),h('p',null,'Free poker study tools. Charts are approximations for learning, not solver output. No account needed, and saved spots stay in your browser.')),
-   h('nav',{'aria-label':'Footer'},to('home','Home'),to('ranges','Ranges'),to('pf','Push/fold'),to('train','Trainer'),to('math','Calculators'),to('gloss','Glossary'))));
+   h('div',null,h('b',null,'CB GTO Poker'),h('p',null,'Free poker study tools. Charts are approximations for learning, not solver output. No account needed, and saved spots stay in your browser.')),
+   h('nav',{'aria-label':'Footer'},to('home','Home'),to('ranges','Ranges'),to('pf','Push/fold'),to('train','Trainer'),to('math','Calculators'),to('gloss','Glossary'),to('about','About'),to('about','Privacy & terms','privacy'))));
 }
 
 const SAVABLE=Object.keys(PATH).filter(k=>k!=='saved');
@@ -705,7 +748,8 @@ function App(){
  const [menu,setMenu]=useState(null);
  const NAV=NAVG;
  const LBL=Object.fromEntries(NAV.flatMap(g=>g[1]).concat([['saved','Saved spots']])),SAV='Saved ('+saved.length+')';
- const go=k=>{if(shared)clearShared();if(location.pathname!==PATH[k])history.pushState(null,'',PATH[k]);setTab(k);setMenu(null);window.scrollTo(0,0);};
+ const go=(k,hash)=>{if(shared)clearShared();const u=PATH[k]+(hash?'#'+hash:'');if(location.pathname+location.hash!==u)history.pushState(null,'',u);setTab(k);setMenu(null);setTimeout(()=>{const e=hash&&document.getElementById(hash);if(e)e.scrollIntoView({behavior:'smooth'});else window.scrollTo(0,0);},60);};
+ useEffect(()=>{if(location.hash){const e=document.getElementById(location.hash.slice(1));if(e)e.scrollIntoView();}},[tab]);
  useEffect(()=>{const f=()=>setTab(tabFromPath());window.addEventListener('popstate',f);return()=>window.removeEventListener('popstate',f);},[]);
  useEffect(()=>{
   const d=SEO[tab],u=SITE+PATH[tab],set=(s,a,v)=>{const e=document.querySelector(s);if(e)e.setAttribute(a,v);};
@@ -722,23 +766,22 @@ function App(){
  return h('div',null,
   h('nav',{className:'nav','aria-label':'Main'},
    h('div',{className:'navin'},
-    h('a',{className:'navbrand',href:'/',onClick:e=>{e.preventDefault();go('home');},'aria-label':'GTO Poker Coach, go to the home page'},h('img',{src:logo,alt:'',width:345,height:360}),h('span',null,'GTO Poker ',h('b',null,'Coach'))),
+    h('a',{className:'navbrand',href:'/',onClick:e=>{e.preventDefault();go('home');},'aria-label':'CB GTO Poker, go to the home page'},h('img',{src:logo,alt:'',width:345,height:360}),h('span',null,'CB GTO ',h('b',null,'Poker'))),
     h('div',{className:'navlinks'},
      NAV.map(([g,items])=>h('div',{key:g,className:'ngw'},
       h('button',{className:'ng','aria-haspopup':'true','aria-expanded':menu===g,'aria-current':items.some(x=>x[0]===tab)?'true':undefined,onClick:()=>setMenu(menu===g?null:g)},g,h('i',{className:'car'})),
       h('div',{className:'drop'+(menu===g?' open':''),role:'menu'},items.map(([k,l])=>h('a',{key:k,role:'menuitem',href:PATH[k],className:'ni'+(tab===k?' on':''),'aria-current':tab===k?'page':undefined,onClick:e=>{e.preventDefault();go(k);}},l))))),
-     h('a',{className:'ng',href:PATH.saved,'aria-current':tab==='saved'?'page':undefined,onClick:e=>{e.preventDefault();go('saved');}},SAV)),
+     h('a',{className:'ng',href:PATH.about,'aria-current':tab==='about'?'page':undefined,onClick:e=>{e.preventDefault();go('about');}},'About'),h('a',{className:'ng',href:PATH.saved,'aria-current':tab==='saved'?'page':undefined,onClick:e=>{e.preventDefault();go('saved');}},SAV)),
     h('button',{className:'burger','aria-label':'Menu','aria-expanded':menu==='mobile','aria-controls':'mpanel',onClick:()=>setMenu(menu==='mobile'?null:'mobile')},h('span'),h('span'),h('span'))),
    h('div',{id:'mpanel',className:'mpanel'+(menu==='mobile'?' open':'')},
-    h('div',{className:'mgrid',style:{marginTop:12}},h('a',{href:PATH.home,className:'mi'+(tab==='home'?' on':''),'aria-current':tab==='home'?'page':undefined,onClick:e=>{e.preventDefault();go('home');}},'Home')),
+    h('div',{className:'mgrid',style:{marginTop:12}},h('a',{href:PATH.home,className:'mi'+(tab==='home'?' on':''),'aria-current':tab==='home'?'page':undefined,onClick:e=>{e.preventDefault();go('home');}},'Home'),h('a',{href:PATH.about,className:'mi'+(tab==='about'?' on':''),'aria-current':tab==='about'?'page':undefined,onClick:e=>{e.preventDefault();go('about');}},'About')),
     NAV.map(([g,items])=>h('div',{key:g},h('div',{className:'mh'},g),h('div',{className:'mgrid'},items.map(([k,l])=>h('a',{key:k,href:PATH[k],className:'mi'+(tab===k?' on':''),'aria-current':tab===k?'page':undefined,onClick:e=>{e.preventDefault();go(k);}},l))))),
     h('div',{className:'mh'},'Saved'),h('div',{className:'mgrid'},h('a',{href:PATH.saved,className:'mi'+(tab==='saved'?' on':''),'aria-current':tab==='saved'?'page':undefined,onClick:e=>{e.preventDefault();go('saved');}},SAV)))),
   h('main',{className:tab==='home'?'home-main':'wrap'},
    tab==='home'?null:h('h1',{className:'pt'},SEO[tab].h),tab==='home'?null:h('p',{className:'intro'},SEO[tab].i),
    h(Boundary,{key:key,onReset:()=>{setLoad(null);go('ranges');}},
-   tab==='home'?h(Home,{go}):tab==='ranges'?h(Ranges,pr):tab==='tree'?h(Tree,pr):tab==='post'?h(Postflop,pr):tab==='combo'?h(Combos,pr):tab==='spr'?h(Spr,pr):tab==='pf'?h(PushFold,pr):tab==='train'?h(Trainer,{shared,onClear:clearShared}):tab==='math'?h(Calc):tab==='quiz'?h(Quiz):tab==='gloss'?h(Glossary):h(Saved,{saved,setSaved,open}))),
+   tab==='home'?h(Home,{go}):tab==='about'?h(About,{go}):tab==='ranges'?h(Ranges,pr):tab==='tree'?h(Tree,pr):tab==='post'?h(Postflop,pr):tab==='combo'?h(Combos,pr):tab==='spr'?h(Spr,pr):tab==='pf'?h(PushFold,pr):tab==='train'?h(Trainer,{shared,onClear:clearShared}):tab==='math'?h(Calc):tab==='quiz'?h(Quiz):tab==='gloss'?h(Glossary):h(Saved,{saved,setSaved,open}))),
   h(Footer,{go}));
 }
 
 export default App;
-

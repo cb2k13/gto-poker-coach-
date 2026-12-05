@@ -271,3 +271,24 @@ a.cta:focus-visible,a.fcard:focus-visible,a.tile:focus-visible,.footin a:focus-v
 @media (prefers-reduced-motion:reduce){.hgrid .cell{animation:none}a.cta,a.fcard,a.tile{transition:none}}
 
 @media (max-width:480px){.cta-row a.cta{flex:1 1 100%}}
+
+/* ---------- About page ---------- */
+.about section{margin-top:28px}
+.about section:first-child{margin-top:4px}
+.about h2{font-size:1.25rem;letter-spacing:-.01em;margin:0 0 8px}
+.about p{margin:0 0 10px;color:var(--mute)}
+section[id]{scroll-margin-top:84px}
+.lnk{color:var(--accent);text-decoration:none;font-weight:600}
+.lnk:hover{text-decoration:underline}
+.alist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+.how{display:grid;gap:10px;margin:10px 0 14px}
+.how-i{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.how-i p{margin:4px 0 0;font-size:.92rem}
+.fine-print{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:.76rem;line-height:1.55;color:var(--mute)}
+.about .fine-print p{margin:0 0 6px;color:var(--mute)}
+.fine-print h2{font-size:.85rem;margin:0 0 6px;color:var(--ink)}
+.fine-print h3{font-size:.8rem;margin:14px 0 4px;color:var(--ink)}
+.fine-print b{color:var(--ink);font-weight:600}
+.fine-print a{color:var(--accent)}
+@media (max-width:420px){.alist{grid-template-columns:1fr}}
+
